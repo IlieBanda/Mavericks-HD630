@@ -1,42 +1,73 @@
 # Mavericks HD 630
 
-Экспериментальный перенос графики Intel HD 630 (8086:5912) с Sierra 10.12.6 на OS X Mavericks 10.9.5 (13F34). Целевая машина — ThinkCentre M710q с i5-7400T и DP → HDMI.
+English · [Русский](README.ru.md)
 
-**Стадия — [рабочий стол Mavericks 1920×1080 через HD 630 в VM](TEST-04.md). [IntelAccelerator активен в тестовой VM](TEST-05.md). Стабильное аппаратное ускорение пока не подтверждено.** Репозиторий не содержит установщика, готового kext или файлов Apple. Все тесты выполняются над локальными копиями. Не копируйте прототипы в системные каталоги.
+An experimental port of Intel HD Graphics 630 support from macOS Sierra 10.12.6 (16G29) to OS X Mavericks 10.9.5 (13F34).
 
-## Воспроизведение
+**The Mavericks desktop runs at 1920×1080 through the physical HD 630. Hardware-accelerated OpenGL and Quartz Extreme are still unavailable.** The tests used PCI passthrough in a Proxmox VM. Native boot on the ThinkCentre remains untested.
 
-На macOS с инструментами Xcode и Python 3 выполните команды ниже. Для запуска теста на Apple Silicon нужна Rosetta. Путь MAV указывает на распакованный BaseSystemBinaries.pkg с mach_kernel и System/Library/Extensions. SIERRA указывает на распакованный Essentials.pkg. GL и MERCURY задают пути к бинарнику AppleIntelKBLGraphicsGLDriver из Sierra и libGPUSupportMercury.dylib из Mavericks.
+## What works
+
+| Component | Observed result |
+| --- | --- |
+| Display output | The installer and the installed desktop appeared on a monitor connected through a DisplayPort-to-HDMI adapter. The desktop filled the 1080p screen. |
+| Framebuffer | Mavericks loaded AppleIntelKBLGraphicsFramebuffer 10.2.5. |
+| Accelerator | Mavericks loaded AppleIntelKBLGraphics 10.2.5 and IOAcceleratorFamily2 311.14. IORegistry reported an active IntelAccelerator service. |
+| OpenGL | The Sierra GL driver loaded in a test process. CGL listed only the software renderer, and WindowServer disabled OpenGL after failing to find a matching context. |
+| Stability | The GPU hung during accelerator tests. The framebuffer-only setup remains the working configuration. |
+
+The test machine is a Lenovo ThinkCentre M710q with a Core i5-7400T and Intel HD Graphics 630 (PCI ID `8086:5912`). The guest used Q35, OVMF, OpenCore, VFIO and a virtual VGA adapter alongside the physical GPU.
+
+**Use an isolated test system.** The [Q35 firmware experiment](experimental/q35/) writes PCI registers and GPU page tables for a specific VM layout. Running it on bare metal or another VM configuration can corrupt memory. The [accelerator prototype](experimental/accelerator/) has incomplete diagnostics and GPU accounting. This repository provides source code and test notes. Supply your own Apple binaries. Keep the prototypes out of your working system directories.
+
+## Test history
+
+The detailed reports are in Russian.
+
+1. [Framebuffer linking](TEST-01.md) — Mavericks accepted the modified framebuffer and Sierra’s AppleGraphicsDeviceControl without linking the experimental bridge object.
+2. [First GPU passthrough test](TEST-02.md) — the driver stalled in SafeForceWake while waiting for the GPU to acknowledge a request.
+3. [Physical display output](TEST-03.md) — placing PCI BARs below 4 GiB fixed the address mismatch. Mapping the first 16 MiB of the graphics translation table (GGTT) to guest memory brought up the installer.
+4. [Full HD desktop](TEST-04.md) — the installed system filled the screen after changing the OpenCore resolution from 1280×720 to 1920×1080.
+5. [Accelerator and OpenGL](TEST-05.md) — forcing Mavericks IOSurface 91.1 into the boot cache restored accelerator loading. Both online displays still reported Quartz acceleration off.
+
+## Run the offline checks
+
+Use macOS with Xcode tools and Python 3. Running the x86-64 bridge test on Apple Silicon requires Rosetta. Set these environment variables to absolute paths before running the commands from the repository root.
+
+| Variable | Local input |
+| --- | --- |
+| `MAV` | Extracted Mavericks BaseSystemBinaries.pkg root containing mach_kernel and System/Library/Extensions |
+| `SIERRA` | Extracted Sierra Essentials.pkg root |
+| `GL` | Sierra AppleIntelKBLGraphicsGLDriver executable inside the bundle |
+| `MERCURY` | Mavericks libGPUSupportMercury.dylib |
 
 ~~~sh
 sh build.sh
 python3 audit.py "$MAV" "$SIERRA"
 sh gl.sh "$GL" "$MERCURY"
-# Вместо gl-test.XXXXXXXX подставьте каталог из последней строки gl.sh
+# Replace gl-test.XXXXXXXX with the directory printed by gl.sh.
 python3 check_gl.py gl-test.XXXXXXXX "$MERCURY"
 ~~~
 
-## Драйвер вывода
+These commands test the bridge and inspect binary bindings. They do not install drivers or boot a VM. Modifying the test copies invalidates their original signatures.
 
-В audit.txt записаны смещения от начала таблиц виртуальных методов. В двух kext Sierra обнаружено 18 ссылок на IOService::init по смещениям 0x258 и 0x400. В драйверах Mavericks эти позиции занимают перегрузки IORegistryEntry::init. bridge.S передаёт аргументы в реализации Mavericks и определяет отдельную переменную профилирования LLVM. Тест использует подставные приёмники для проверки указателей и обоих значений результата.
+## Compatibility notes
 
-Для пары AppleIntelKBLGraphicsFramebuffer и AppleGraphicsDeviceControl из Sierra число несопоставленных имён в выбранном наборе снижается с трёх до нуля. Это проверка по nm и otool. Загрузчик ядра может ограничивать видимость символов. Объект bridge.o не подключён к kext. Совпадение позиции не доказывает совместимость всего класса.
+### Framebuffer
 
-Критический риск виден в [IOService Sierra](https://github.com/apple-oss-distributions/xnu/blob/xnu-3789.70.16/iokit/Kernel/IOService.cpp#L490-L545). При инициализации создаются ExpansionData и interruptStatisticsLock. Переход на наследуемый метод из Mavericks пропускает эти действия. Перед загрузкой необходимо проверить обращения к полям, размещение объектов и освобождение памяти.
+[audit.txt](audit.txt) records virtual table offsets. Two Sierra extensions reference IOService::init in 18 slots at offsets 0x258 and 0x400. Mavericks uses inherited IORegistryEntry::init overloads there. [bridge.S](bridge.S) tests forwarding to those methods and supplies an LLVM profiling marker. The successful framebuffer build used [profile_marker.py](profile_marker.py) without bridge.o.
 
-## OpenGL
+Matching slots alone cannot establish ABI compatibility. [Sierra’s IOService initialization](https://github.com/apple-oss-distributions/xnu/blob/xnu-3789.70.16/iokit/Kernel/IOService.cpp#L490-L545) allocates ExpansionData and interruptStatisticsLock. The inherited Mavericks methods skip those allocations. Private field access and cleanup still need review.
 
-Замена Mercury целиком приводит к двум новым зависимостям IOAccelerator — IOAccelContextSetBackgroundRendering и IOAccelGLContextSubmitDataBuffersExt2. Вместо этого gl.sh создаёт отдельную x86_64-копию GL-драйвера с локальной зависимостью через @loader_path. Библиотека реэкспортирует Mercury из Mavericks и добавляет минимальную запись в stderr для gpusGenerateCrashLog. Из 45 импортов 44 предоставляет Mavericks и один предоставляет адаптер. Аргументы восстановлены по регистрам и требуют проверки. Полный отчёт о сбое Sierra не воспроизводится.
+### OpenGL
 
-Изменение зависимости нарушает исходную подпись тестовой копии. Минимальная версия в исходном GL-бинарнике остаётся 10.12. Тест проверяет только привязки имён. Загрузка через dyld Mavericks, создание контекста и рендеринг ещё не проверены.
+Replacing Mercury wholesale adds two dependencies, IOAccelContextSetBackgroundRendering and IOAccelGLContextSubmitDataBuffersExt2. [gl.sh](gl.sh) instead builds an x86-64 test copy with an adapter loaded through `@loader_path`. Mavericks supplies 44 of 45 Mercury imports. The adapter supplies a minimal gpusGenerateCrashLog diagnostic. It does not reproduce Sierra’s crash reports.
 
-## Очередь проверки
+[gl_probe.c](gl_probe.c) checks dynamic loading and symbol lookup. [all_gpu.c](all_gpu.c) enumerates renderers across all display masks and requests an accelerated OpenGL 3.2 Core context. The latest run found only renderer `0x1020400` with acceleration disabled. The test stopped before pixel readback.
 
-1. Сверить таблицы виртуальных методов с учётом переопределений и проверить доступ к закрытым полям IOService.
-2. Проверить повторное подключение дисплея и смену разрешения после загрузки.
-3. Разобрать 219 несовпадений с IOAcceleratorFamily2, включая 138 зарезервированных имён. Сверить протокол IOUserClient и структуру командных буферов.
-4. Подтвердить рендерер Intel, аппаратный OpenGL с чтением результата и ускорение WindowServer. Стандартная VGA в VM для этой проверки не подходит.
+## Next steps
 
-## Проверка на Mavericks
-
-[Протокол линковки framebuffer и контрольные тесты](TEST-01.md). В этом эксперименте bridge.o не понадобился.
+- Diagnose the render command streamer (RCS) hangs observed both before and after the GL bundle was installed.
+- Compare GL driver initialization and IOAccelUserClient calls between Mavericks and Sierra.
+- Verify Intel renderer selection, framebuffer readback and WindowServer acceleration independently.
+- Test display reconnection and resolution changes after boot.
