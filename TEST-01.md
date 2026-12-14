@@ -19,3 +19,9 @@
 SHA-256 тестового framebuffer — ada792e697f0b8fda0b452e594f3b55059e4785f4b3c183c0bc4af1f34178d98.
 
 Успех этого теста не доказывает, что OpenCore выберет нужную версию AppleGraphicsDeviceControl в кэше ядра. Следующий контроль — журнал инъекции обоих kext и регистрация AppleIntelFramebufferController на 8086:5912. На виртуальном адаптере Standard VGA такого устройства нет. QE/CI требует отдельного драйвера ускорения.
+
+## Загрузка в изолированной VM
+
+Скрипт prepare_efi.py принимает каталог EFI исходного профиля, каталог с распакованным Essentials Sierra, новый путь для копии EFI и путь к ocvalidate 1.0.8. Генератор рассчитан на профили проекта A1 и VM с OpenCore 1.0.8. Подменять рабочую EFI автоматически он не будет.
+
+При первой попытке OpenCore сообщил об отсутствии IOAcceleratorFamily2 и IOGraphicsFamily в кэше установщика и отказался добавлять framebuffer. После добавления обеих зависимостей Mavericks в Kernel → Force журнал подтвердил Prelinked injection для AppleGraphicsDeviceControl 3.14.49 и AppleIntelKBLGraphicsFramebuffer 10.2.5. Установщик 13F34 дошёл до графического интерфейса. В ioreg на Standard VGA виден IONDRVFramebuffer. Реальное присоединение к HD 630 не проверено. Идентификатор платформы 0x59120000 найден в таблице Sierra по смещению 0x1c7990.
