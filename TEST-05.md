@@ -18,3 +18,20 @@
 2. Без IGD OpenCore добавил модули в кэш, но kextstat их не показал. С IGD в kextstat появились IOAcceleratorFamily2 311.14, AppleIntelKBLGraphics и AppleIntelKBLGraphicsFramebuffer 10.2.5. В ioreg зарегистрирован активный IntelAccelerator.
 3. Инициализация прошивки не удалась. Использован ISR Priority Scheduler. Два зависания GPU на контекстах 5 и 6 с попытками перезапуска. В первом отчёте RCS HEAD 0x1f4, TAIL 0x210. В журнале хоста были ошибки DMA. AppleGraphicsDevicePolicy не загрузился из-за таблицы AGDPClientControl. Причинная связь этих событий пока не установлена.
 4. На виртуальном основном дисплее CGL не нашёл ускоренный формат OpenGL 3.2. Quartz сообщил NO. Отдельная загрузка GL-test из gl.sh через dlopen с RTLD_NOW прошла. Программа gl_probe.c ищет символы, не выполняя отрисовку. Отсутствие прямого экспорта gldCreateShared также наблюдается у HD5000 Mavericks.
+
+## Системный GL-пакет и оба дисплея
+
+В отдельной тестовой копии установлен AppleIntelKBLGraphicsGLDriver.bundle из 16G29 с локальным адаптером Mercury. После изменения каталога Extensions при следующей загрузке в кэше не было IOSurface. В журнале OpenCore присутствовала строка об успешном добавлении AppleIntelKBLGraphics, но ядро отказалось загружать его без IOSurface. Для следующей проверки в Kernel → Force добавлен штатный System/Library/Extensions/IOSurface.kext из Mavericks (com.apple.iokit.IOSurface 91.1, Contents/Info.plist, Contents/MacOS/IOSurface).
+
+На повторной загрузке kextstat подтвердил оба драйвера Intel 10.2.5. В журнале WindowServer есть регистрация подписи GL-пакета, затем повторяется No matching context for device и отключение OpenGL. Зафиксировано зависание RCS на аппаратном контексте 5, после него была попытка перезапуска GPU. Наличие записи dyld не доказывает успешной инициализации GLD.
+
+Проверка all_gpu.c использует маску 0xffffffff и запрашивает ускоренный формат без привязки к основному экрану. Два онлайн-дисплея с масками 4 и 1 вернули Quartz 0. Единственный рендерер 0x1020400 с маской 0x1f сообщил accelerated 0. Формат OpenGL 3.2 Core с аппаратным ускорением не найден. Чтение пикселя не выполнялось.
+
+Сборка теста для гостя на Mac с Xcode
+
+```sh
+xcrun clang -target x86_64-apple-macos10.9 -Wno-deprecated-declarations all_gpu.c -framework CoreGraphics -framework OpenGL -o allgpu
+xcrun clang -target x86_64-apple-macos10.9 gl_probe.c -o gl_probe
+```
+
+Далее нужно сравнить вызовы инициализации GLD и обмен с IOAccelUserClient разных версий. Зависание RCS наблюдалось и до установки пользовательского GL-пакета. Его причину нужно проверять отдельно.
