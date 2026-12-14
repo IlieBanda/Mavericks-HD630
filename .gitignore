@@ -1,0 +1,9 @@
+*.o
+*.dylib
+*.kext/
+*.bundle/
+gl-test.*/
+test-bridge
+IOKit.exports
+.DS_Store
+__pycache__/
