@@ -22,13 +22,14 @@ The test machine is a Lenovo ThinkCentre M710q with a Core i5-7400T and Intel HD
 
 ## Test history
 
-The detailed reports are in Russian.
+Reports 1–5 are in Russian. Report 6 is in English.
 
 1. [Framebuffer linking](TEST-01.md) — Mavericks accepted the modified framebuffer and Sierra’s AppleGraphicsDeviceControl without linking the experimental bridge object.
 2. [First GPU passthrough test](TEST-02.md) — the driver stalled in SafeForceWake while waiting for the GPU to acknowledge a request.
 3. [Physical display output](TEST-03.md) — placing PCI BARs below 4 GiB fixed the address mismatch. Mapping the first 16 MiB of the graphics translation table (GGTT) to guest memory brought up the installer.
 4. [Full HD desktop](TEST-04.md) — the installed system filled the screen after changing the OpenCore resolution from 1280×720 to 1920×1080.
 5. [Accelerator and OpenGL](TEST-05.md) — forcing Mavericks IOSurface 91.1 into the boot cache restored accelerator loading. Both online displays still reported Quartz acceleration off.
+6. [OpenGL and RCS diagnostics](TEST-06.md) — a 352-byte device query fails where Sierra expects 600 bytes. The matched client opens the device, but CGL still selects software rendering.
 
 ## Run the offline checks
 
