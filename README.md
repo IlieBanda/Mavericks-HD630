@@ -4,7 +4,7 @@ English · [Русский](README.ru.md)
 
 An experimental port of Intel HD Graphics 630 support from macOS Sierra 10.12.6 (16G29) to OS X Mavericks 10.9.5 (13F34).
 
-**Mavericks drives the HD 630 at 1920×1080. Process-local Sierra libraries enabled OpenGL 4.1 offscreen and OpenGL 2.1 in a Cocoa window. WindowServer briefly enabled OpenGL on the main display. Quartz Extreme remains unstable and is disabled in the restored configuration.** Tested in a Proxmox VM with PCI passthrough. Native boot remains untested.
+**Mavericks reported Quartz acceleration on the primary 1920×1080 HD 630 display.** One WindowServer process survived 65 checks over 195 seconds in a PCI passthrough VM with local Sierra libraries and GLLLVM_NO_JIT=1. The original guest was restored. Native boot is untested.
 
 ## What works
 
@@ -14,7 +14,7 @@ An experimental port of Intel HD Graphics 630 support from macOS Sierra 10.12.6 
 | Framebuffer | Mavericks loaded AppleIntelKBLGraphicsFramebuffer 10.2.5. |
 | Accelerator | Mavericks loaded AppleIntelKBLGraphics 10.2.5 and IOAcceleratorFamily2 311.14. IORegistry reported an active IntelAccelerator service. |
 | OpenGL | KBL Graphics 4.1 passed clear/readback and ten VBO triangle runs. A separate vertex-ID shader path crashed on repeat. |
-| Stability | The GPU hung during accelerator tests. The framebuffer-only setup remains the working configuration. |
+| Stability | Both 32 and 64 MiB reservation tests reached an accelerated desktop. Earlier builds hung. Long sessions and native boot are untested. |
 
 The test machine is a Lenovo ThinkCentre M710q with a Core i5-7400T and Intel HD Graphics 630 (PCI ID `8086:5912`). The guest used Q35, OVMF, OpenCore, VFIO and a virtual VGA adapter alongside the physical GPU.
 
@@ -34,6 +34,7 @@ Reports 1–5 are in Russian. Report 6 is in English.
 8. [Hardware rendering](TEST-08.md) — full GGTT reservation and 320 pixel-verified frames.
 9. [Cocoa window](TEST-09.md) — visible hardware-rendered triangle on the main display and 480 center pixel checks.
 10. [WindowServer and QuartzCore](TEST-10.md) — main display context acquisition and 14 matching crash signatures.
+11. [Quartz acceleration](TEST-11.md) — indexed draw comparison, Mission Control and windowed rendering.
 
 ## Run the offline checks
 
@@ -74,5 +75,5 @@ Replacing Mercury wholesale adds two dependencies, IOAccelContextSetBackgroundRe
 
 - Check for RCS regressions across cold boots and sustained workloads.
 - Isolate the repeat draw crash with gl_VertexID.
-- Verify Intel renderer selection, framebuffer readback and WindowServer acceleration independently.
+- Verify longer compositor sessions and clean service shutdown. Test application compatibility separately.
 - Test display reconnection and resolution changes after boot.

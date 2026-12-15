@@ -19,3 +19,5 @@ for variant in -UKBL_FULL_RESERVATION -DKBL_FULL_RESERVATION; do
   clang -arch x86_64 -Wl,-pagezero_size,0x10000 "$variant" mock.c -o sim && ./sim || exit 1
 done
 ```
+
+Для отдельного теста 32 МиБ из TEST-11 задайте одновременно `-DKBL_FULL_RESERVATION -DKBL_32_MIB`. Размер из fw_cfg должен быть ровно 32 МиБ, что в тестовой VM соответствовало x-igd-gms=1. Проверку mock.c с теми же двумя флагами выполняли и для границы в 8192 страницы. Модуль предназначен исключительно для VM.

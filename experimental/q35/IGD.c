@@ -43,8 +43,16 @@ u64 entry(void* image,System* st){
  const char *sig="IntelGraphicsMem";for(int i=0;i<16;i++)if(ptr[i]!=sig[i]){logmsg("KBL: bad signature\n");return 0;}
  wr(0x5c,b);wr(0xfc,a);
  if((rd(0x5c)&0xfff00000)!=b||rd(0xfc)!=a)return 0;
+#ifdef KBL_32_MIB
+#ifndef KBL_FULL_RESERVATION
+#error "KBL_32_MIB requires KBL_FULL_RESERVATION"
+#endif
+ const u64 expected=0x2000000;
+#else
+ const u64 expected=0x4000000;
+#endif
  u64 bar=rd(0x10)&0xfffffff0;
- if(rd(0x14)||bar!=0xd1000000||!(rd(4)&2)||size!=0x4000000||b+size>0xc0000000){logmsg("KBL: skip GGTT\n");return 0;}
+ if(rd(0x14)||bar!=0xd1000000||!(rd(4)&2)||size!=expected||b+size>0xc0000000){logmsg("KBL: skip GGTT\n");return 0;}
  volatile u64 *table=(volatile u64*)(bar+0x800000);
  // Default to the original scanout window. The accelerator may recycle
  // pages beyond it, so the isolated experiment covers the entire reservation.
@@ -56,7 +64,11 @@ u64 entry(void* image,System* st){
  for(u32 j=0;j<pages;j++) table[j]=(b+4096ull*j)|1;
  for(u32 j=0;j<pages;j++)if(table[j]!=((b+4096ull*j)|1)){logmsg("KBL: GGTT mismatch\n");return 0;}
 #ifdef KBL_FULL_RESERVATION
+#ifdef KBL_32_MIB
+ logmsg("KBL: 32 MiB reservation verified\n");
+#else
  logmsg("KBL: 64 MiB reservation verified\n");
+#endif
 #endif
  logmsg("KBL: guest GGTT verified\n");
  logmsg((rd(0x5c)&0xfff00000)==b&&rd(0xfc)==a?"KBL: IGD memory and OpRegion verified\n":"KBL: register mismatch\n");return 0;

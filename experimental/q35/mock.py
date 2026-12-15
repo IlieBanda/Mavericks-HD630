@@ -35,11 +35,18 @@ int main(){
  dir[3]=3;add(0,"opt/mav108",1);add(1,"etc/igd-opregion",8192);add(2,"etc/igd-bdsm-size",8);
  entry(0,&st);assert(!regs[23]&&!regs[63]);
  regs[0]=0x59128086;entry(0,&st);assert(!regs[23]&&!regs[63]);
- sizebuf[3]=4;entry(0,&st);assert(!regs[23]&&!regs[63]);
+#ifdef KBL_32_MIB
+ sizebuf[3]=2;
+#else
+ sizebuf[3]=4;
+#endif
+ entry(0,&st);assert(!regs[23]&&!regs[63]);
  regs[4]=0xd1000000;regs[1]=2;
  memcpy(opbuf,"IntelGraphicsMem",16);entry(0,&st);
  assert(regs[23]&&regs[63]&&!(regs[23]%1048576)&&!(regs[63]%4096));
-#ifdef KBL_FULL_RESERVATION
+#ifdef KBL_32_MIB
+ const u32 count=8192;
+#elif defined(KBL_FULL_RESERVATION)
  const u32 count=16384;
 #else
  const u32 count=4096;
