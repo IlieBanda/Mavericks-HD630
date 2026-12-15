@@ -8,5 +8,6 @@ export DYLD_INSERT_LIBRARIES=$PWD/lock.dylib:$PWD/engine/GLEngine
 ./allgpu
 first=$?
 ./fbo || exit $?
+./triangle || exit $?
 exit "$first"
 )

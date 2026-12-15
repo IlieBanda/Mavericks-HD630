@@ -6,3 +6,11 @@ void _os_nospin_lock_unlock(volatile int32_t *p){OSSpinLockUnlock(p);}
 char _os_log_default[256];
 int os_log_type_enabled(void *p,int t){return 0;}
 void _os_log_impl(void *p,...){}
+
+// Sierra CVMS resolves these non-barrier operations lazily on first draw.
+int32_t OSAtomicDecrement32(volatile int32_t *p) {
+    return __atomic_sub_fetch(p, 1, __ATOMIC_RELAXED);
+}
+int32_t OSAtomicIncrement32(volatile int32_t *p) {
+    return __atomic_add_fetch(p, 1, __ATOMIC_RELAXED);
+}

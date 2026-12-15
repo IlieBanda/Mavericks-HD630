@@ -9,4 +9,13 @@ clang -target x86_64-pc-windows-msvc -O2 -ffreestanding -fno-stack-protector -mn
 ld -mi386pep --subsystem 11 --entry entry --image-base 0x10000000 --disable-auto-import -o MavIGD.efi IGD.obj
 ```
 
-mock.py генерирует проверку логики fw_cfg и резервирования для macOS x86_64. Устройства и записи в настоящую GGTT она не тестирует.
+По умолчанию EFI заполняет первые 16 МиБ. Для опыта [TEST-08](../../TEST-08.md) добавьте к команде clang флаг `-DKBL_FULL_RESERVATION`. Этот вариант заполняет и проверяет все 16 384 записи в пределах выделенных 64 МиБ.
+
+mock.py подменяет таблицу массивом и проверяет границу записи. В отдельном каталоге с копиями IGD.c и mock.py на macOS выполните
+
+```sh
+python3 mock.py
+for variant in -UKBL_FULL_RESERVATION -DKBL_FULL_RESERVATION; do
+  clang -arch x86_64 -Wl,-pagezero_size,0x10000 "$variant" mock.c -o sim && ./sim || exit 1
+done
+```

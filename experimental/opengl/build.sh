@@ -22,4 +22,5 @@ compile() { xcrun clang -target x86_64-apple-macos10.9 -Wno-deprecated-declarati
 compile -dynamiclib "$src/experimental/opengl/lock.c" "$src/accel_user.c" -o "$d/lock.dylib"
 compile "$src/all_gpu.c" -framework CoreGraphics -framework OpenGL -o "$d/allgpu"
 compile "$src/fbo_probe.c" -framework OpenGL -o "$d/fbo"
+compile "$src/triangle.c" -framework OpenGL -o "$d/triangle"
 cp "$src/experimental/opengl/run.sh" "$d/"

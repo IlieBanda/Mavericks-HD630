@@ -1,5 +1,8 @@
 from pathlib import Path
 src=Path('IGD.c').read_text()
+target='(volatile u64*)(bar+0x800000)'
+assert src.count(target)==1
+src=src.replace(target,'mock_table')
 a=src.index('static void sel')
 b=src.index('static int same')
 src=src[:a]+r'''
@@ -8,6 +11,7 @@ src=src[:a]+r'''
 #include <string.h>
 #include <sys/mman.h>
 #include <assert.h>
+static volatile u64 mock_table[16385];
 static int pos,id;static u32 regs[64];
 static u8 dir[196],sizebuf[8],opbuf[8192];
 static void sel(u16 n){pos=0;id=n;}
@@ -32,8 +36,16 @@ int main(){
  entry(0,&st);assert(!regs[23]&&!regs[63]);
  regs[0]=0x59128086;entry(0,&st);assert(!regs[23]&&!regs[63]);
  sizebuf[3]=4;entry(0,&st);assert(!regs[23]&&!regs[63]);
+ regs[4]=0xd1000000;regs[1]=2;
  memcpy(opbuf,"IntelGraphicsMem",16);entry(0,&st);
  assert(regs[23]&&regs[63]&&!(regs[23]%1048576)&&!(regs[63]%4096));
+#ifdef KBL_FULL_RESERVATION
+ const u32 count=16384;
+#else
+ const u32 count=4096;
+#endif
+ for(u32 j=0;j<count;j++)assert(mock_table[j]==((regs[23]+4096ull*j)|1));
+ for(u32 j=count;j<=16384;j++)assert(!mock_table[j]);
  assert(!memcmp((void*)(u64)regs[63],opbuf,8192));puts("PASS");
 }
 '''
