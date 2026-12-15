@@ -4,7 +4,7 @@ English · [Русский](README.ru.md)
 
 An experimental port of Intel HD Graphics 630 support from macOS Sierra 10.12.6 (16G29) to OS X Mavericks 10.9.5 (13F34).
 
-**Mavericks reported Quartz acceleration on the primary 1920×1080 HD 630 display.** One WindowServer process survived 65 checks over 195 seconds in a PCI passthrough VM with local Sierra libraries and GLLLVM_NO_JIT=1. The original guest was restored. Native boot is untested.
+**Mavericks reported Quartz acceleration on the primary 1920×1080 HD 630 display.** One WindowServer process survived 65 checks over 195 seconds in a PCI passthrough VM with local Sierra libraries and GLLLVM_NO_JIT=1. A later cold guest boot enabled Quartz at startup. Native boot is untested.
 
 ## What works
 
@@ -35,6 +35,7 @@ Reports 1–5 are in Russian. Report 6 is in English.
 9. [Cocoa window](TEST-09.md) — visible hardware-rendered triangle on the main display and 480 center pixel checks.
 10. [WindowServer and QuartzCore](TEST-10.md) — main display context acquisition and 14 matching crash signatures.
 11. [Quartz acceleration](TEST-11.md) — indexed draw comparison, Mission Control and windowed rendering.
+12. [Accelerated guest startup](TEST-12.md) — Quartz on the physical 1080p display at 60 Hz.
 
 ## Run the offline checks
 
