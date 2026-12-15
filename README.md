@@ -6,6 +6,8 @@ An experimental port of Intel HD Graphics 630 support from macOS Sierra 10.12.6 
 
 **Mavericks reported Quartz acceleration on the primary 1920×1080 HD 630 display.** One WindowServer process survived 65 checks over 195 seconds in a PCI passthrough VM with local Sierra libraries and GLLLVM_NO_JIT=1. A later cold guest boot enabled Quartz at startup. Native boot is untested.
 
+[Test 13](TEST-13.md) measured 237–238 swaps/s in a 720p OpenGL window at 1080p 240 Hz with extended displays, versus 78–79 with mirroring. Automatic monitor wake is still experimental.
+
 ## What works
 
 | Component | Observed result |
