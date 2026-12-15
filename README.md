@@ -4,7 +4,7 @@ English · [Русский](README.ru.md)
 
 An experimental port of Intel HD Graphics 630 support from macOS Sierra 10.12.6 (16G29) to OS X Mavericks 10.9.5 (13F34).
 
-**The Mavericks desktop runs at 1920×1080 through the physical HD 630. Hardware-accelerated OpenGL and Quartz Extreme are still unavailable.** The tests used PCI passthrough in a Proxmox VM. Native boot on the ThinkCentre remains untested.
+**The Mavericks desktop runs at 1920×1080 through the physical HD 630. An isolated test created a KBL Graphics OpenGL 4.1 accelerated context. Pixel readback failed and Quartz Extreme remains unavailable.** The tests used PCI passthrough in a Proxmox VM. Native boot on the ThinkCentre remains untested.
 
 ## What works
 
@@ -13,7 +13,7 @@ An experimental port of Intel HD Graphics 630 support from macOS Sierra 10.12.6 
 | Display output | The installer and the installed desktop appeared on a monitor connected through a DisplayPort-to-HDMI adapter. The desktop filled the 1080p screen. |
 | Framebuffer | Mavericks loaded AppleIntelKBLGraphicsFramebuffer 10.2.5. |
 | Accelerator | Mavericks loaded AppleIntelKBLGraphics 10.2.5 and IOAcceleratorFamily2 311.14. IORegistry reported an active IntelAccelerator service. |
-| OpenGL | The Sierra GL driver loaded in a test process. CGL listed only the software renderer, and WindowServer disabled OpenGL after failing to find a matching context. |
+| OpenGL | Sierra libraries exposed renderer 0x1024501. Both 16×16 and 64×64 clear/readback tests failed. |
 | Stability | The GPU hung during accelerator tests. The framebuffer-only setup remains the working configuration. |
 
 The test machine is a Lenovo ThinkCentre M710q with a Core i5-7400T and Intel HD Graphics 630 (PCI ID `8086:5912`). The guest used Q35, OVMF, OpenCore, VFIO and a virtual VGA adapter alongside the physical GPU.
@@ -30,6 +30,7 @@ Reports 1–5 are in Russian. Report 6 is in English.
 4. [Full HD desktop](TEST-04.md) — the installed system filled the screen after changing the OpenCore resolution from 1280×720 to 1920×1080.
 5. [Accelerator and OpenGL](TEST-05.md) — forcing Mavericks IOSurface 91.1 into the boot cache restored accelerator loading. Both online displays still reported Quartz acceleration off.
 6. [OpenGL and RCS diagnostics](TEST-06.md) — a 352-byte device query fails where Sierra expects 600 bytes. The matched client opens the device, but CGL still selects software rendering.
+7. [OpenGL 4.1 context and PPGTT](TEST-07.md) — Intel renderer registration, failed pixel tests and an outstanding RCS write.
 
 ## Run the offline checks
 
@@ -60,15 +61,15 @@ These commands test the bridge and inspect binary bindings. They do not install 
 
 Matching slots alone cannot establish ABI compatibility. [Sierra’s IOService initialization](https://github.com/apple-oss-distributions/xnu/blob/xnu-3789.70.16/iokit/Kernel/IOService.cpp#L490-L545) allocates ExpansionData and interruptStatisticsLock. The inherited Mavericks methods skip those allocations. Private field access and cleanup still need review.
 
-### OpenGL
+### Earlier Mavericks loader test
 
 Replacing Mercury wholesale adds two dependencies, IOAccelContextSetBackgroundRendering and IOAccelGLContextSubmitDataBuffersExt2. [gl.sh](gl.sh) instead builds an x86-64 test copy with an adapter loaded through `@loader_path`. Mavericks supplies 44 of 45 Mercury imports. The adapter supplies a minimal gpusGenerateCrashLog diagnostic. It does not reproduce Sierra’s crash reports.
 
-[gl_probe.c](gl_probe.c) checks dynamic loading and symbol lookup. [all_gpu.c](all_gpu.c) enumerates renderers across all display masks and requests an accelerated OpenGL 3.2 Core context. The latest run found only renderer `0x1020400` with acceleration disabled. The test stopped before pixel readback.
+[gl_probe.c](gl_probe.c) checks dynamic loading and symbol lookup. [all_gpu.c](all_gpu.c) enumerates renderers across all display masks and requests an accelerated OpenGL 3.2 Core context. The earlier Mavericks loader run found only renderer `0x1020400` with acceleration disabled. The test stopped before pixel readback.
 
 ## Next steps
 
 - Diagnose the render command streamer (RCS) hangs observed both before and after the GL bundle was installed.
-- Compare GL driver initialization and IOAccelUserClient calls between Mavericks and Sierra.
+- Trace the mapping at GPU address 0x40100000 before the first stall.
 - Verify Intel renderer selection, framebuffer readback and WindowServer acceleration independently.
 - Test display reconnection and resolution changes after boot.
