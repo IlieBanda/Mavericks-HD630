@@ -4,7 +4,7 @@ English · [Русский](README.ru.md)
 
 An experimental port of Intel HD Graphics 630 support from macOS Sierra 10.12.6 (16G29) to OS X Mavericks 10.9.5 (13F34).
 
-**Mavericks drives the HD 630 at 1920×1080. Hardware OpenGL 4.1 rendering passed in isolated processes. Quartz Extreme remains unavailable.** Tested in a Proxmox VM with PCI passthrough. Native boot remains untested.
+**Mavericks drives the HD 630 at 1920×1080. Process-local Sierra libraries enabled OpenGL 4.1 offscreen and OpenGL 2.1 in a Cocoa window. Quartz Extreme remains unavailable.** Tested in a Proxmox VM with PCI passthrough. Native boot remains untested.
 
 ## What works
 
@@ -32,6 +32,7 @@ Reports 1–5 are in Russian. Report 6 is in English.
 6. [OpenGL and RCS diagnostics](TEST-06.md) — a 352-byte device query fails where Sierra expects 600 bytes. The matched client opens the device, but CGL still selects software rendering.
 7. [OpenGL 4.1 context and PPGTT](TEST-07.md) — Intel renderer registration, failed pixel tests and an outstanding RCS write.
 8. [Hardware rendering](TEST-08.md) — full GGTT reservation and 320 pixel-verified frames.
+9. [Cocoa window](TEST-09.md) — visible hardware-rendered triangle on the main display and 480 center pixel checks.
 
 ## Run the offline checks
 

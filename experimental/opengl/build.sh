@@ -23,4 +23,6 @@ compile -dynamiclib "$src/experimental/opengl/lock.c" "$src/accel_user.c" -o "$d
 compile "$src/all_gpu.c" -framework CoreGraphics -framework OpenGL -o "$d/allgpu"
 compile "$src/fbo_probe.c" -framework OpenGL -o "$d/fbo"
 compile "$src/triangle.c" -framework OpenGL -o "$d/triangle"
+compile "$src/display_probe.c" -framework CoreGraphics -framework OpenGL -o "$d/display"
+compile "$src/window_probe.m" -framework Cocoa -framework OpenGL -o "$d/window"
 cp "$src/experimental/opengl/run.sh" "$d/"
