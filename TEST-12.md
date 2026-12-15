@@ -14,3 +14,9 @@ The test guest retained a root-owned copy of the isolated Sierra components and 
 - The live session used physical USB input. No GPU hang was logged during initial verification. The previous service unload timeout has not been shown to be fixed. This test avoids that transition.
 
 An offline candidate image was prepared from the powered-off guest using an independent Lenovo EFI. The partition table, FAT filesystem and guest system version were checked. It has not been booted natively. No guest images or machine identities are distributed here.
+
+## Physical monitor follow-up
+
+The monitor was initially black with its backlight on even though the virtual display, hardware refresh counter and sampled plane pixels looked correct. Changing the mode to 720p and back alone did not recover the picture. After a display-only sleep (`pmset displaysleepnow`) followed by keyboard wake, the user confirmed a visible desktop. The sequence changed the two displays from mirrored to extended. This observation does not isolate a cause.
+
+Initially the virtual adapter became primary with Quartz off. The physical screen still reported Quartz on. A session-only display origin change moved the accelerated screen to (0,0) and placed virtual VGA to its right. A fresh query confirmed main=1, Quartz=1 and 1920×1080 for the physical screen. The offline image predates these session changes.
