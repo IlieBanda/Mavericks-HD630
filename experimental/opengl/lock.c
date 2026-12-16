@@ -14,3 +14,10 @@ int32_t OSAtomicDecrement32(volatile int32_t *p) {
 int32_t OSAtomicIncrement32(volatile int32_t *p) {
     return __atomic_add_fetch(p, 1, __ATOMIC_RELAXED);
 }
+
+// 13F34 lacks the 16G29 per-surface casting flag. Keep GLEngine's
+// bytes-per-element validation enabled for every Mavericks surface.
+int IOSurfaceAllowsPixelSizeCasting(const void *surface) {
+    (void)surface;
+    return 0;
+}
