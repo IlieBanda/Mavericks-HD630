@@ -37,3 +37,9 @@ xcrun clang -target x86_64-apple-macos10.9 speed_probe.m -framework Cocoa -frame
 ```
 
 Run `./layout` to inspect the displays. This lab expects accelerated mask 4 and unaccelerated mask 1. With both detected, `./layout split 240` disables mirroring, places virtual VGA to the right, and requests 1080p for the session. Use only with a compatible monitor. `./layout login` waits for the pair, sleeps and wakes the displays once, then requests the same layout. The waiting process was started in Aqua. Hot-plug detection and automatic wake remain unverified. It exits after configuration and does not monitor subsequent disconnects.
+
+## Late monitor power-on and application launch
+
+With VM 109 already at the desktop, a monitor powered on late appeared in the waiting helper. Its log recorded mirrored 240 Hz, display sleep and wake, extended 60 Hz with virtual VGA primary, then the HD 630 primary at 1920×1080 240 Hz with Quartz enabled. The physical counter advanced 240 times in one second. The user confirmed the desktop. This is one successful late connection, not a cold boot guarantee.
+
+Build the [application picker and renderer check](experimental/opengl/apps.sh) with `sh experimental/opengl/apps.sh /absolute/new/folder`. The picker expects the isolated Test 12 files in /Library/KBLWindowTest/gl. Open HD630-launch, then select HD630-verify. On 13F34 this returned KBL Graphics with an accelerated NSOpenGLContext and no fallback. The launch environment applies to the selected application and may propagate to its children. Only try closed, trusted 64-bit apps with saved work. Regular Finder launches are unchanged. Other applications and shader paths remain unverified.
